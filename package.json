@@ -30,7 +30,7 @@
     "@actions/github": "^9.1.1",
     "@octokit/plugin-retry": "^8.1.0",
     "@octokit/plugin-throttling": "^11.0.3",
-    "parse-duration": "^2.1.6"
+    "parse-duration": "^2.1.8"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
