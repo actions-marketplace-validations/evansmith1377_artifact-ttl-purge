@@ -21,12 +21,12 @@ permissions:
 
 ## Inputs
 
-| Input          | Required | Default              | Description                                                                                   |
-| -------------- | -------- | -------------------- | --------------------------------------------------------------------------------------------- |
-| `expire-in`    | yes      | —                    | Max artifact age; anything older is deleted. Human-readable, e.g. `30 minutes`, `1 week`. `0` deletes everything. |
-| `token`        | no       | `${{ github.token }}` | Token used to list and delete artifacts. Must carry `actions: write` (see Permissions above). |
-| `onlyPrefix`   | no       | `''`                 | If set, only artifacts whose name starts with this prefix are eligible for deletion.          |
-| `exceptPrefix` | no       | `''`                 | Artifacts whose name starts with this prefix are never deleted (takes precedence over `onlyPrefix`). |
+| Input          | Required | Default               | Description                                                                                                       |
+| -------------- | -------- | --------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `expire-in`    | yes      | —                     | Max artifact age; anything older is deleted. Human-readable, e.g. `30 minutes`, `1 week`. `0` deletes everything. |
+| `token`        | no       | `${{ github.token }}` | Token used to list and delete artifacts. Must carry `actions: write` (see Permissions above).                     |
+| `onlyPrefix`   | no       | `''`                  | If set, only artifacts whose name starts with this prefix are eligible for deletion.                              |
+| `exceptPrefix` | no       | `''`                  | Artifacts whose name starts with this prefix are never deleted (takes precedence over `onlyPrefix`).              |
 
 Durations are parsed by
 [`parse-duration`](https://github.com/jkroso/parse-duration); see it for the
@@ -34,9 +34,9 @@ full list of supported formats (`10 minutes`, `1hr 20mins`, `1week`, ...).
 
 ## Outputs
 
-| Output              | Description                                                                       |
-| ------------------- | --------------------------------------------------------------------------------- |
-| `deleted-artifacts` | Serialized JSON array of the deleted artifacts; `"[]"` when nothing was deleted.  |
+| Output              | Description                                                                      |
+| ------------------- | -------------------------------------------------------------------------------- |
+| `deleted-artifacts` | Serialized JSON array of the deleted artifacts; `"[]"` when nothing was deleted. |
 
 ## Usage
 
@@ -107,6 +107,37 @@ npm run all   # typecheck, format-check, lint, bundle (dist/), test
 `dist/index.js` is the bundled, committed entrypoint; rebuild it with
 `npm run pack` and commit the result whenever `src/` changes (the release
 workflow enforces this).
+
+## Releasing
+
+The [release workflow](./.github/workflows/release.yml) only runs when a
+`vX.Y.Z` tag is pushed - it does **not** bump the version itself. Cutting a
+release is a manual, two-step process:
+
+1. **Bump the version** in `package.json` (and `package-lock.json`, via
+   `npm ci`/`npm install`), commit it (e.g. `Bump version 1.1.1 -> 1.1.2`),
+   and merge it to `main`.
+2. **Tag `main`**, either:
+   - locally:
+
+     ```bash
+     git tag vX.Y.Z
+     git push origin vX.Y.Z
+     ```
+
+   - or by running the [tag release workflow](./.github/workflows/tag-release.yml)
+     from the Actions tab (`workflow_dispatch`), which tags `main` at its
+     current `package.json` version and pushes the tag for you - useful if
+     your local credentials aren't allowed to push tags directly.
+
+Pushing the tag triggers the release workflow, which:
+
+- Runs `npm run all` (typecheck, format-check, lint, bundle, test).
+- Fails if `dist/` doesn't match what's committed, so bump the version and
+  rebuild `dist/` (`npm run pack`) in the same commit.
+- Creates a GitHub release for the tag with auto-generated notes.
+- Force-moves the major version tag (e.g. `v1`) to point at the new tag, so
+  consumers pinned to `uses: .../artifact-ttl-purge@v1` pick up the change.
 
 ## License
 
